@@ -1,0 +1,23 @@
+[Unit]
+Description=Xray VPN service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xray
+Group=xray
+ExecStartPre=/usr/local/bin/xray run -test -config /etc/yolonet-vpn/xray.json
+ExecStart=/usr/local/bin/xray run -config /etc/yolonet-vpn/xray.json
+Restart=on-failure
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
