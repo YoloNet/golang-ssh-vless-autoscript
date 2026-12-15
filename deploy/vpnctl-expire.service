@@ -1,0 +1,7 @@
+[Unit]
+Description=Remove expired VPN users from Xray
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vpnctl --data-dir /etc/yolonet-vpn expire
