@@ -18,7 +18,7 @@ Use a fresh server with a public IPv4 address, a DNS name pointing to it, and SS
 
 ### One-click install
 
-Point your DNS A record at the VPS first. The installer installs Go, Xray-core, and Certbot, obtains the TLS certificate, generates Reality keys, builds the manager, installs systemd units and Certbot renewal hooks, then starts the server. It supports latest Ubuntu and Debian releases with `apt` and systemd.
+Point your DNS A record at the VPS first. The installer installs Go, Xray-core, and Certbot, obtains the TLS certificate, generates Reality keys, builds the manager, accepts or prompts for an initial VPN username, installs systemd units and Certbot renewal hooks, then starts the server. It prints the initial account credentials, Reality public key, and short ID when finished. It supports latest Ubuntu and Debian releases with `apt` and systemd.
 
 Download and inspect the installer, then run it with your VPN DNS name, an email address for Let's Encrypt, and a real Reality destination:
 
@@ -26,10 +26,10 @@ Download and inspect the installer, then run it with your VPN DNS name, an email
 curl -fsSLo /tmp/yolonet-install.sh \
   https://raw.githubusercontent.com/YoloNet/golang-ssh-vless-autoscript/main/scripts/one-click-install.sh
 cat /tmp/yolonet-install.sh
-sudo bash /tmp/yolonet-install.sh vpn.example.com admin@example.com www.example.org:443
+sudo bash /tmp/yolonet-install.sh vpn.example.com admin@example.com www.example.org:443 alice
 ```
 
-Omit arguments to enter them interactively. Keep the terminal open while Certbot requests the certificate. Open the reported TCP ports in your VPS provider firewall and host firewall. To manage users and services afterward, run **`sudo menu`** (or `menu` from a root shell); the installer installs this command in `/usr/local/bin/menu`.
+Add an optional fourth argument for the initial VPN username (for example `alice`). Omit any arguments to enter them interactively; the initial username defaults to `admin`. Keep the terminal open while Certbot requests the certificate. Open the reported TCP ports in your VPS provider firewall and host firewall. To manage users and services afterward, run **`sudo menu`** (or `menu` from a root shell); the installer installs this command in `/usr/local/bin/menu`.
 
 The steps below are the manual installation path for administrators who want to install or inspect each component separately.
 
