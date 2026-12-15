@@ -22,7 +22,7 @@ Use a fresh Ubuntu/Debian VPS with a public IPv4 address and systemd. Before ins
 
 1. Point a DNS A record (for example `vpn.example.com`) at the VPS.
 2. Make sure inbound TCP port 80 is allowed and currently free; Certbot uses it to issue the TLS certificate. The installer checks the port and stops with an error if another service is listening.
-3. Choose an email address for Let's Encrypt certificate notices and a reachable Reality target in `host:port` form. Use a real TLS-enabled host; the installer uses its hostname as the Reality server name.
+3. Choose an email address for Let's Encrypt certificate notices and a reachable external Reality target. Enter `host:port`, a hostname (the installer adds port 443), or just a port (the installer uses `www.example.org` as a test target). For a real deployment, provide a suitable external `host:port` rather than relying on the test default.
 
 Download and inspect the shell installer before running it:
 

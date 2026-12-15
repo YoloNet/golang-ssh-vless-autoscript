@@ -37,7 +37,7 @@ if [ -z "$email" ]; then
     read -r email
 fi
 if [ -z "$reality_dest" ]; then
-    printf "Reality target host:port (choose a real TLS host, e.g. example.org:443): "
+    printf "Reality target (host:port, hostname, or port; port-only uses test target www.example.org): "
     read -r reality_dest
 fi
 if [ -z "$vpn_user" ]; then
@@ -55,14 +55,35 @@ if [ -e "$install_dir" ]; then
     exit 1
 fi
 case "$reality_dest" in
-    *:*) reality_name=${reality_dest%:*} ;;
+    *:*)
+        reality_name=${reality_dest%:*}
+        reality_port=${reality_dest##*:}
+        ;;
+    *[!0-9]*)
+        reality_name=$reality_dest
+        reality_port=443
+        reality_dest=$reality_name:443
+        echo "No Reality port supplied; using $reality_dest."
+        ;;
     *)
-        echo "Reality destination must include a port, e.g. example.org:443." >&2
+        reality_name=www.example.org
+        reality_port=$reality_dest
+        reality_dest=$reality_name:$reality_port
+        echo "Port-only Reality input; using $reality_dest as a test target. Supply a real host:port for production."
+        ;;
+esac
+case "$reality_port" in
+    ''|*[!0-9]*)
+        echo "Invalid Reality port; use a numeric port from 1 to 65535." >&2
         exit 1
         ;;
 esac
-if [ -z "$reality_name" ] || [ "$reality_name" = "$reality_dest" ]; then
-    echo "Invalid Reality destination; use host:port." >&2
+if [ "$reality_port" -lt 1 ] || [ "$reality_port" -gt 65535 ] || [ -z "$reality_name" ]; then
+    echo "Invalid Reality destination; use a hostname and port from 1 to 65535." >&2
+    exit 1
+fi
+if [ "$reality_name" = "$domain" ]; then
+    echo "Reality target must be an external host, not this VPS's VPN domain." >&2
     exit 1
 fi
 
