@@ -2,12 +2,12 @@
 set -eu
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "Run this installer as root: sudo bash one-click-install.sh [domain] [email] [reality-destination]" >&2
+    echo "Run this installer as root: sudo bash one-click-install.sh [domain] [email] [reality-destination] [vpn-username]" >&2
     exit 1
 fi
 
-if [ "$#" -gt 3 ]; then
-    echo "Usage: one-click-install.sh [domain] [email] [reality-destination]" >&2
+if [ "$#" -gt 4 ]; then
+    echo "Usage: one-click-install.sh [domain] [email] [reality-destination] [vpn-username]" >&2
     exit 2
 fi
 
@@ -27,6 +27,7 @@ esac
 domain=${1:-}
 email=${2:-}
 reality_dest=${3:-}
+vpn_user=${4:-}
 if [ -z "$domain" ]; then
     printf "VPN DNS name (for example vpn.example.com): "
     read -r domain
@@ -39,8 +40,18 @@ if [ -z "$reality_dest" ]; then
     printf "Reality target host:port (choose a real TLS host, e.g. example.org:443): "
     read -r reality_dest
 fi
-if [ -z "$domain" ] || [ -z "$email" ] || [ -z "$reality_dest" ]; then
-    echo "Domain, email, and Reality destination are required." >&2
+if [ -z "$vpn_user" ]; then
+    printf "Initial VPN username [admin]: "
+    read -r vpn_user
+    vpn_user=${vpn_user:-admin}
+fi
+if [ -z "$domain" ] || [ -z "$email" ] || [ -z "$reality_dest" ] || [ -z "$vpn_user" ]; then
+    echo "Domain, email, Reality destination, and VPN username are required." >&2
+    exit 1
+fi
+install_dir=/opt/yolonet-vpn
+if [ -e "$install_dir" ]; then
+    echo "$install_dir already exists; move or remove it before a fresh install." >&2
     exit 1
 fi
 case "$reality_dest" in
@@ -56,7 +67,7 @@ if [ -z "$reality_name" ] || [ "$reality_name" = "$reality_dest" ]; then
 fi
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl git golang-go certbot unzip
+DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl git golang-go certbot iproute2 unzip
 if ! go version | awk '{sub(/^go/, "", $3); split($3, v, "."); exit !(v[1] > 1 || (v[1] == 1 && v[2] >= 24))}'; then
     echo "Go 1.24 or newer is required. Install a current Go release, then rerun this installer." >&2
     exit 1
@@ -67,14 +78,13 @@ trap 'rm -f -- "$xray_installer"' EXIT HUP INT TERM
 curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh -o "$xray_installer"
 bash "$xray_installer" install
 
-install_dir=/opt/yolonet-vpn
-if [ -e "$install_dir" ]; then
-    echo "$install_dir already exists; move or remove it before a fresh install." >&2
-    exit 1
-fi
 git clone --depth 1 https://github.com/YoloNet/golang-ssh-vless-autoscript.git "$install_dir"
 "$install_dir/scripts/install.sh"
 
+if ss -H -lnt 'sport = :80' | grep -q .; then
+    echo "TCP port 80 is already in use. Stop the service using it before Certbot runs." >&2
+    exit 1
+fi
 certbot certonly --standalone --non-interactive --agree-tos --email "$email" -d "$domain"
 install -o root -g xray -m 0640 "/etc/letsencrypt/live/$domain/fullchain.pem" /etc/yolonet-vpn/tls.crt
 install -o root -g xray -m 0640 "/etc/letsencrypt/live/$domain/privkey.pem" /etc/yolonet-vpn/tls.key
@@ -96,6 +106,7 @@ short_id=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
     --reality-names "$reality_name" \
     --reality-private-key "$reality_private_key" \
     --reality-short-id "$short_id"
+/usr/local/bin/vpnctl add-user "$vpn_user"
 
 install -d -m 0755 \
     /etc/letsencrypt/renewal-hooks/pre \
@@ -108,6 +119,7 @@ systemctl enable --now xray.service vpnctl-expire.timer
 
 printf '\nInstallation complete.\n'
 printf 'Open the management menu by running: menu\n'
+printf 'Initial VPN account: %s (credentials printed above)\n' "$vpn_user"
 printf 'Reality public key for clients: %s\n' "$reality_public_key"
 printf 'Reality short ID: %s\n' "$short_id"
 printf 'Open TCP ports 80, 443, 8443, 2053, and 2083 in your VPS firewall as needed.\n'
