@@ -16,6 +16,23 @@ The initial configuration uses port 443 for VLESS+TLS, port 80 for VMess without
 
 Use a fresh server with a public IPv4 address, a DNS name pointing to it, and SSH access. The generated listeners bind IPv4 (`0.0.0.0`) by default. Allow inbound TCP ports you configure (including 80/443) in both the cloud firewall and the host firewall. Commands below run as root where indicated.
 
+### One-click install
+
+Point your DNS A record at the VPS first. The installer installs Go, Xray-core, and Certbot, obtains the TLS certificate, generates Reality keys, builds the manager, installs systemd units and Certbot renewal hooks, then starts the server. It supports latest Ubuntu and Debian releases with `apt` and systemd.
+
+Download and inspect the installer, then run it with your VPN DNS name, an email address for Let's Encrypt, and a real Reality destination:
+
+```sh
+curl -fsSLo /tmp/yolonet-install.sh \
+  https://raw.githubusercontent.com/YoloNet/golang-ssh-vless-autoscript/main/scripts/one-click-install.sh
+cat /tmp/yolonet-install.sh
+sudo bash /tmp/yolonet-install.sh vpn.example.com admin@example.com www.example.org:443
+```
+
+Omit arguments to enter them interactively. Keep the terminal open while Certbot requests the certificate. Open the reported TCP ports in your VPS provider firewall and host firewall. To manage users and services afterward, run **`sudo menu`** (or `menu` from a root shell); the installer installs this command in `/usr/local/bin/menu`.
+
+The steps below are the manual installation path for administrators who want to install or inspect each component separately.
+
 1. **Install prerequisites and Xray-core.** Install `curl`, `unzip`, `ca-certificates`, `git`, and Go 1.24 or newer from the distribution or the official Go downloads. Review and run the official Xray installer, then verify that `/usr/local/bin/xray` exists:
 
    ```sh
@@ -87,7 +104,7 @@ Use a fresh server with a public IPv4 address, a DNS name pointing to it, and SS
 
 ## User and service management
 
-Run commands with `sudo`. `vpnctl` writes generated configuration and restarts the Xray systemd service after changes.
+Run `sudo menu` for an interactive management screen, or use `vpnctl` commands directly. `vpnctl` writes generated configuration and restarts the Xray systemd service after changes.
 
 ```sh
 sudo vpnctl add-user --expires 2027-01-31 alice

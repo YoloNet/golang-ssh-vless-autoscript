@@ -15,7 +15,7 @@ func main() {
 	dir := flag.String("data-dir", envOr("YOLONET_VPN_DIR", "/etc/yolonet-vpn"), "state and generated config directory")
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: vpnctl [--data-dir DIR] <command> [options]\n\n")
-		fmt.Fprintln(flag.CommandLine.Output(), "Commands: init, add-user, edit-user, delete-user, set-expiry, list-users, add-service, remove-service, list-services, render, expire")
+		fmt.Fprintln(flag.CommandLine.Output(), "Commands: init, menu, reality-keygen, add-user, edit-user, delete-user, set-expiry, list-users, add-service, remove-service, list-services, render, expire")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -32,6 +32,21 @@ func main() {
 
 func run(dir string, args []string) error {
 	switch args[0] {
+	case "menu":
+		if len(args) != 1 {
+			return fmt.Errorf("usage: vpnctl menu")
+		}
+		return runMenu(dir)
+	case "reality-keygen":
+		if len(args) != 1 {
+			return fmt.Errorf("usage: vpnctl reality-keygen")
+		}
+		privateKey, publicKey, err := vpn.GenerateRealityKeyPair()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Private key: %s\nPublic key: %s\n", privateKey, publicKey)
+		return nil
 	case "init":
 		fs := newFlags("init")
 		cert := fs.String("cert", "", "TLS certificate PEM file")

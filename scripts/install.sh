@@ -33,7 +33,9 @@ install -o root -g root -m 0644 deploy/vpnctl-expire.timer /etc/systemd/system/v
 install -o root -g root -m 0755 deploy/certbot-renew.sh /usr/local/sbin/yolonet-certbot-renew
 install -o root -g root -m 0755 deploy/certbot-pre.sh /usr/local/sbin/yolonet-certbot-pre
 install -o root -g root -m 0755 deploy/certbot-post.sh /usr/local/sbin/yolonet-certbot-post
+install -o root -g root -m 0755 deploy/menu.sh /usr/local/bin/menu
 systemctl daemon-reload
+systemctl stop xray.service
 systemctl enable xray.service vpnctl-expire.timer
 
 echo "vpnctl installed. Initialize it before starting Xray; see README.md."

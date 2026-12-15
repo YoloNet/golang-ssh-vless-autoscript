@@ -2,6 +2,8 @@ package vpn
 
 import (
 	"bytes"
+	"crypto/ecdh"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -184,6 +186,28 @@ func TestExpireUsersOnlyChangesConfigWhenAUserExpires(t *testing.T) {
 	}
 	if changed {
 		t.Fatal("expected repeated expiry run to leave Xray config unchanged")
+	}
+}
+
+func TestGenerateRealityKeyPair(t *testing.T) {
+	privateValue, publicValue, err := GenerateRealityKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	privateBytes, err := base64.RawURLEncoding.DecodeString(privateValue)
+	if err != nil {
+		t.Fatalf("private key is not URL-safe base64: %v", err)
+	}
+	publicBytes, err := base64.RawURLEncoding.DecodeString(publicValue)
+	if err != nil {
+		t.Fatalf("public key is not URL-safe base64: %v", err)
+	}
+	privateKey, err := ecdh.X25519().NewPrivateKey(privateBytes)
+	if err != nil {
+		t.Fatalf("invalid X25519 private key: %v", err)
+	}
+	if !bytes.Equal(privateKey.PublicKey().Bytes(), publicBytes) {
+		t.Fatal("public key does not correspond to private key")
 	}
 }
 
