@@ -18,18 +18,35 @@ Use a fresh server with a public IPv4 address, a DNS name pointing to it, and SS
 
 ### One-click install
 
-Point your DNS A record at the VPS first. The installer installs Go, Xray-core, and Certbot, obtains the TLS certificate, generates Reality keys, builds the manager, accepts or prompts for an initial VPN username, installs systemd units and Certbot renewal hooks, then starts the server. It prints the initial account credentials, Reality public key, and short ID when finished. It supports latest Ubuntu and Debian releases with `apt` and systemd.
+Use a fresh Ubuntu/Debian VPS with a public IPv4 address and systemd. Before installing:
 
-Download and inspect the installer, then run it with your VPN DNS name, an email address for Let's Encrypt, and a real Reality destination:
+1. Point a DNS A record (for example `vpn.example.com`) at the VPS.
+2. Make sure inbound TCP port 80 is allowed and currently free; Certbot uses it to issue the TLS certificate. The installer checks the port and stops with an error if another service is listening.
+3. Choose an email address for Let's Encrypt certificate notices and a reachable Reality target in `host:port` form. Use a real TLS-enabled host; the installer uses its hostname as the Reality server name.
+
+Download and inspect the shell installer before running it:
 
 ```sh
 curl -fsSLo /tmp/yolonet-install.sh \
   https://raw.githubusercontent.com/YoloNet/golang-ssh-vless-autoscript/main/scripts/one-click-install.sh
 cat /tmp/yolonet-install.sh
+```
+
+Run interactively as root; it asks for the VPN domain, Let's Encrypt email, Reality target, and initial VPN username (blank username defaults to `admin`):
+
+```sh
+sudo bash /tmp/yolonet-install.sh
+```
+
+Or provide the values in this order: `<domain> <letsencrypt-email> <reality-host:port> <initial-username>`:
+
+```sh
 sudo bash /tmp/yolonet-install.sh vpn.example.com admin@example.com www.example.org:443 alice
 ```
 
-Add an optional fourth argument for the initial VPN username (for example `alice`). Omit any arguments to enter them interactively; the initial username defaults to `admin`. Keep the terminal open while Certbot requests the certificate. Open the reported TCP ports in your VPS provider firewall and host firewall. To manage users and services afterward, run **`sudo menu`** (or `menu` from a root shell); the installer installs this command in `/usr/local/bin/menu`.
+The installer installs the required packages (Go, Git, Certbot, and networking tools), installs the official Xray-core release, clones the project to `/opt/yolonet-vpn`, obtains and installs the TLS certificate, generates Reality keys, builds the manager, creates the initial VPN user, installs systemd services/expiry timer and Certbot renewal hooks, then starts Xray. Keep the terminal open until it finishes. It prints the initial user's UUID/password, the Reality public key, and the short ID; save these securely for client setup. The Reality private key is kept in the root-only server state.
+
+Finally, open the reported TCP ports (80, 443, 8443, 2053, 2083) in your VPS provider firewall and host firewall as needed. For ongoing user/service administration, SSH into the VPS and run **`sudo menu`** (or `menu` from a root shell).
 
 The steps below are the manual installation path for administrators who want to install or inspect each component separately.
 
